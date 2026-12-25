@@ -2,9 +2,10 @@
 
 import json
 import math
+from collections.abc import Iterator
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from aether.models import MotionCommand
 
@@ -39,7 +40,7 @@ def iter_events(path: str | Path) -> Iterator[dict[str, Any]]:
                 event = entry["event"]
                 datetime.fromisoformat(timestamp)
                 if not isinstance(event, dict):
-                    raise ValueError("event must be a JSON object")
+                    raise TypeError("event must be a JSON object")
             except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
                 raise ValueError(
                     f"Invalid telemetry entry at line {line_number}: {exc}"
@@ -57,7 +58,7 @@ def iter_recorded_commands(
             continue
         command_data = event.get("command")
         if not isinstance(command_data, dict):
-            raise ValueError("motion_command event is missing its command object")
+            raise TypeError("motion_command event is missing its command object")
         try:
             linear = float(command_data["linear_mps"])
             angular = float(command_data["angular_radps"])
