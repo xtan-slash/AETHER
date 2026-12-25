@@ -1,4 +1,4 @@
-"""Keyboard controller with reactive front obstacle avoidance."""
+"""Keyboard controller with timed reactive navigation for Webots."""
 
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
 from aether.models import MotionCommand
-from aether.safety import choose_avoidance_command
+from aether.navigation import NavigationController
 from aether.validation import validate_command
 
 WHEEL_RADIUS = 0.055  # metres
@@ -19,6 +19,7 @@ LINEAR_INPUT = 0.15  # m/s
 ANGULAR_INPUT = 0.7  # rad/s
 OBSTACLE_STOP_DISTANCE = 0.25  # metres
 SENSOR_MAX_RANGE = 0.5  # metres, defined by the Webots lookup table
+TURN_DURATION = 0.8  # seconds
 
 
 def sensor_value_to_distance(value: float) -> float:
@@ -45,11 +46,18 @@ def main() -> None:
 
     keyboard = Keyboard()
     keyboard.enable(time_step)
+    navigator = NavigationController(
+        forward_speed_mps=LINEAR_INPUT,
+        turn_speed_radps=ANGULAR_INPUT,
+        stop_distance_m=OBSTACLE_STOP_DISTANCE,
+        turn_duration_s=TURN_DURATION,
+    )
 
     print("AETHER differential-drive controller ready.")
     print("Arrow keys: drive | Space: stop")
-    print("Autonomous reactive avoidance is active while driving forward.")
+    print("Timed reactive navigation is active while driving forward.")
     active_key = -1
+    last_navigation_message = ""
 
     while robot.step(time_step) != -1:
         key = keyboard.getKey()
@@ -58,32 +66,32 @@ def main() -> None:
 
         requested = MotionCommand()
         if active_key == Keyboard.UP:
-            requested = MotionCommand(linear=LINEAR_INPUT)
-        elif active_key == Keyboard.DOWN:
-            requested = MotionCommand(linear=-LINEAR_INPUT)
-        elif active_key == Keyboard.LEFT:
-            requested = MotionCommand(angular=ANGULAR_INPUT)
-        elif active_key == Keyboard.RIGHT:
-            requested = MotionCommand(angular=-ANGULAR_INPUT)
+            left_distance = sensor_value_to_distance(left_sensor.getValue())
+            right_distance = sensor_value_to_distance(right_sensor.getValue())
+            decision = navigator.update(
+                left_distance,
+                right_distance,
+                time_step / 1000.0,
+            )
+            command = decision.command
+            if decision.message != last_navigation_message:
+                print(decision.message)
+                last_navigation_message = decision.message
+        else:
+            navigator.reset()
+            last_navigation_message = ""
+            if active_key == Keyboard.DOWN:
+                requested = MotionCommand(linear=-LINEAR_INPUT)
+            elif active_key == Keyboard.LEFT:
+                requested = MotionCommand(angular=ANGULAR_INPUT)
+            elif active_key == Keyboard.RIGHT:
+                requested = MotionCommand(angular=-ANGULAR_INPUT)
+            command = requested
 
-        validation = validate_command(requested)
+        validation = validate_command(command)
         if not validation.valid:
             command = MotionCommand()
             print(f"Rejected motion request: {validation.message}")
-        elif requested.linear > 0:
-            left_distance = sensor_value_to_distance(left_sensor.getValue())
-            right_distance = sensor_value_to_distance(right_sensor.getValue())
-            command, status = choose_avoidance_command(
-                left_distance,
-                right_distance,
-                forward_speed_mps=LINEAR_INPUT,
-                turn_speed_radps=ANGULAR_INPUT,
-                stop_distance_m=OBSTACLE_STOP_DISTANCE,
-            )
-            if command.angular != 0.0 or command.linear == 0.0:
-                print(status)
-        else:
-            command = requested
 
         left_linear = command.linear - (command.angular * WHEEL_TRACK / 2.0)
         right_linear = command.linear + (command.angular * WHEEL_TRACK / 2.0)
