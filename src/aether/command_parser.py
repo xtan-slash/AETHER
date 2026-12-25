@@ -1,7 +1,7 @@
 """Deterministic, non-executing natural-language motion proposals."""
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 from aether.models import MotionCommand
 from aether.validation import validate_command
