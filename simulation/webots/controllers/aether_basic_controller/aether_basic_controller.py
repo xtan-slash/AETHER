@@ -36,23 +36,24 @@ def main() -> None:
     print("AETHER differential-drive controller ready.")
     print("Arrow keys: drive | Space: stop")
     print("Motion requests pass through AETHER command validation.")
+    active_key = -1
 
     while robot.step(time_step) != -1:
         key = keyboard.getKey()
+        if key != -1:
+            active_key = -1 if key == ord(" ") else key
+
         linear = 0.0
         angular = 0.0
 
-        if key == Keyboard.UP:
+        if active_key == Keyboard.UP:
             linear = LINEAR_INPUT
-        elif key == Keyboard.DOWN:
+        elif active_key == Keyboard.DOWN:
             linear = -LINEAR_INPUT
-        elif key == Keyboard.LEFT:
+        elif active_key == Keyboard.LEFT:
             angular = ANGULAR_INPUT
-        elif key == Keyboard.RIGHT:
+        elif active_key == Keyboard.RIGHT:
             angular = -ANGULAR_INPUT
-        elif key == ord(" "):
-            linear = 0.0
-            angular = 0.0
 
         command = MotionCommand(linear=linear, angular=angular)
         validation = validate_command(command)
