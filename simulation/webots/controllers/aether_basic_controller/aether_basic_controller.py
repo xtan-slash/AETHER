@@ -1,6 +1,7 @@
-"""Keyboard controller with timed reactive navigation for Webots."""
+"""Keyboard controller with timed navigation and experiment telemetry."""
 
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from controller import Keyboard, Robot
@@ -11,6 +12,7 @@ sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
 from aether.models import MotionCommand
 from aether.navigation import NavigationController
+from aether.telemetry import TelemetryRecorder
 from aether.validation import validate_command
 
 WHEEL_RADIUS = 0.055  # metres
@@ -25,6 +27,15 @@ TURN_DURATION = 0.8  # seconds
 def sensor_value_to_distance(value: float) -> float:
     """Convert the configured 0..1000 sensor response into metres."""
     return SENSOR_MAX_RANGE * (1.0 - max(0.0, min(1000.0, value)) / 1000.0)
+
+
+def command_event(command: MotionCommand) -> dict:
+    """Return a JSON-safe representation of a motion command."""
+    return {
+        "linear_mps": command.linear,
+        "angular_radps": command.angular,
+        "emergency_stop": command.emergency_stop,
+    }
 
 
 def main() -> None:
@@ -53,11 +64,27 @@ def main() -> None:
         turn_duration_s=TURN_DURATION,
     )
 
+    recording_dir = Path.home() / "AETHER" / "recordings"
+    recording_name = datetime.now(timezone.utc).strftime(
+        "webots_%Y%m%dT%H%M%S_%fZ.jsonl"
+    )
+    recorder = TelemetryRecorder(recording_dir / recording_name)
+    recorder.record(
+        {
+            "type": "experiment_started",
+            "simulator": "Webots",
+            "controller": "aether_basic_controller",
+            "time_step_ms": time_step,
+        }
+    )
+
     print("AETHER differential-drive controller ready.")
     print("Arrow keys: drive | Space: stop")
     print("Timed reactive navigation is active while driving forward.")
+    print(f"Experiment recording: {recorder.path}")
     active_key = -1
     last_navigation_message = ""
+    last_recorded_command = None
 
     while robot.step(time_step) != -1:
         key = keyboard.getKey()
@@ -65,9 +92,12 @@ def main() -> None:
             active_key = -1 if key == ord(" ") else key
 
         requested = MotionCommand()
+        sensor_readings = None
+        decision = None
         if active_key == Keyboard.UP:
             left_distance = sensor_value_to_distance(left_sensor.getValue())
             right_distance = sensor_value_to_distance(right_sensor.getValue())
+            sensor_readings = {"left_m": left_distance, "right_m": right_distance}
             decision = navigator.update(
                 left_distance,
                 right_distance,
@@ -76,6 +106,14 @@ def main() -> None:
             command = decision.command
             if decision.message != last_navigation_message:
                 print(decision.message)
+                recorder.record(
+                    {
+                        "type": "navigation_decision",
+                        "state": decision.state.value,
+                        "message": decision.message,
+                        "sensors": sensor_readings,
+                    }
+                )
                 last_navigation_message = decision.message
         else:
             navigator.reset()
@@ -93,10 +131,27 @@ def main() -> None:
             command = MotionCommand()
             print(f"Rejected motion request: {validation.message}")
 
+        signature = (command.linear, command.angular, command.emergency_stop)
+        if signature != last_recorded_command:
+            event = {
+                "type": "motion_command",
+                "source": "navigation" if decision is not None else "keyboard",
+                "command": command_event(command),
+            }
+            if decision is not None:
+                event["state"] = decision.state.value
+                event["sensors"] = sensor_readings
+            else:
+                event["key_code"] = active_key
+            recorder.record(event)
+            last_recorded_command = signature
+
         left_linear = command.linear - (command.angular * WHEEL_TRACK / 2.0)
         right_linear = command.linear + (command.angular * WHEEL_TRACK / 2.0)
         left_motor.setVelocity(left_linear / WHEEL_RADIUS)
         right_motor.setVelocity(right_linear / WHEEL_RADIUS)
+
+    recorder.record({"type": "experiment_ended", "reason": "simulation_stopped"})
 
 
 if __name__ == "__main__":
