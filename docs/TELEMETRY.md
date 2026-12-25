@@ -48,3 +48,20 @@ The command iterator reconstructs timestamped `MotionCommand` values for offline
 ## Data safety
 
 Treat recordings as experimental data. Review them before sharing because future sensors or integrations may add environment-specific information. Never use a recorded command sequence to drive physical hardware without revalidation, supervision, and an independent emergency stop.
+
+## Generate an experiment summary
+
+After installing AETHER, run:
+
+```bash
+aether summary --log path/to/recording.jsonl
+```
+
+The summary reports:
+- Recording duration.
+- Number of recorded motion commands.
+- Number of navigation decisions and counts by navigation state.
+- Obstacle encounters where a recorded front sensor reading is at or below the configured threshold.
+- Estimated distance from recorded linear commands and event timestamps.
+
+Distance is an estimate: the recorder stores command changes rather than continuous wheel odometry. It is not a substitute for encoder-based distance measurement. The analytics command only reads a file and never sends commands to a robot.
