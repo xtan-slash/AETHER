@@ -1,0 +1,190 @@
+#VRML_SIM R2023b utf8
+
+WorldInfo {
+  basicTimeStep 32
+  gravity 9.81
+}
+
+Viewpoint {
+  orientation 1 0 0 -1.1
+  position 1.15 1.0 1.35
+  follow "AETHER_DiffDrive"
+}
+
+TexturedBackground {
+}
+
+TexturedBackgroundLight {
+}
+
+Solid {
+  translation 0 -0.01 0
+  children [
+    Shape {
+      appearance PBRAppearance {
+        baseColor 0.72 0.74 0.77
+        roughness 1
+      }
+      geometry Box {
+        size 3 0.02 3
+      }
+    }
+  ]
+  boundingObject Box {
+    size 3 0.02 3
+  }
+}
+
+Robot {
+  translation 0 0.055 0
+  name "AETHER_DiffDrive"
+  controller "aether_basic_controller"
+  children [
+    # Chassis
+    Transform {
+      translation 0 0.075 0
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.12 0.28 0.48
+            roughness 0.55
+            metalness 0.15
+          }
+          geometry Box {
+            size 0.30 0.07 0.22
+          }
+        }
+      ]
+    }
+
+    # Left drive wheel
+    HingeJoint {
+      jointParameters HingeJointParameters {
+        anchor 0.15 0 0
+        axis 1 0 0
+      }
+      device [
+        RotationalMotor {
+          name "left_motor"
+          maxVelocity 8
+          maxTorque 2
+        }
+        PositionSensor {
+          name "left_motor_sensor"
+        }
+      ]
+      endPoint Solid {
+        name "left_wheel"
+        children [
+          Transform {
+            rotation 0 0 1 1.5708
+            children [
+              Shape {
+                appearance PBRAppearance {
+                  baseColor 0.08 0.08 0.09
+                  roughness 0.9
+                }
+                geometry Cylinder {
+                  radius 0.055
+                  height 0.025
+                }
+              }
+            ]
+          }
+        ]
+        boundingObject Transform {
+          rotation 0 0 1 1.5708
+          children [
+            Cylinder {
+              radius 0.055
+              height 0.025
+            }
+          ]
+        }
+        physics Physics {
+          density -1
+          mass 0.12
+        }
+      }
+    }
+
+    # Right drive wheel
+    HingeJoint {
+      jointParameters HingeJointParameters {
+        anchor -0.15 0 0
+        axis 1 0 0
+      }
+      device [
+        RotationalMotor {
+          name "right_motor"
+          maxVelocity 8
+          maxTorque 2
+        }
+        PositionSensor {
+          name "right_motor_sensor"
+        }
+      ]
+      endPoint Solid {
+        name "right_wheel"
+        children [
+          Transform {
+            rotation 0 0 1 1.5708
+            children [
+              Shape {
+                appearance PBRAppearance {
+                  baseColor 0.08 0.08 0.09
+                  roughness 0.9
+                }
+                geometry Cylinder {
+                  radius 0.055
+                  height 0.025
+                }
+              }
+            ]
+          }
+        ]
+        boundingObject Transform {
+          rotation 0 0 1 1.5708
+          children [
+            Cylinder {
+              radius 0.055
+              height 0.025
+            }
+          ]
+        }
+        physics Physics {
+          density -1
+          mass 0.12
+        }
+      }
+    }
+
+    # Passive rear support caster
+    Transform {
+      translation 0 -0.03 -0.075
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.25 0.25 0.27
+            roughness 0.8
+          }
+          geometry Sphere {
+            radius 0.025
+          }
+        }
+      ]
+    }
+  ]
+  boundingObject Transform {
+    translation 0 0.075 0
+    children [
+      Box {
+        size 0.30 0.07 0.22
+      }
+    ]
+  }
+  physics Physics {
+    density -1
+    mass 1.2
+  }
+}
