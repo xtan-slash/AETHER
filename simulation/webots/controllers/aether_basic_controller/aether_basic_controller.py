@@ -1,9 +1,21 @@
-"""Keyboard controller for the first AETHER Webots robot."""
+"""Keyboard controller connected to AETHER's validated motion-command core."""
+
+import sys
+from pathlib import Path
 
 from controller import Keyboard, Robot
 
+# Make the repository's src package available when Webots launches this controller.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
-MAX_WHEEL_SPEED = 4.0  # rad/s; kept below the motor's configured maximum
+from aether.models import MotionCommand
+from aether.validation import validate_command
+
+WHEEL_RADIUS = 0.055  # metres
+WHEEL_TRACK = 0.30  # distance between wheel centres, metres
+LINEAR_INPUT = 0.15  # m/s
+ANGULAR_INPUT = 0.7  # rad/s
 
 
 def main() -> None:
@@ -23,27 +35,37 @@ def main() -> None:
 
     print("AETHER differential-drive controller ready.")
     print("Arrow keys: drive | Space: stop")
+    print("Motion requests pass through AETHER command validation.")
 
     while robot.step(time_step) != -1:
         key = keyboard.getKey()
-        left_speed = 0.0
-        right_speed = 0.0
+        linear = 0.0
+        angular = 0.0
 
         if key == Keyboard.UP:
-            left_speed = MAX_WHEEL_SPEED
-            right_speed = MAX_WHEEL_SPEED
+            linear = LINEAR_INPUT
         elif key == Keyboard.DOWN:
-            left_speed = -MAX_WHEEL_SPEED
-            right_speed = -MAX_WHEEL_SPEED
+            linear = -LINEAR_INPUT
         elif key == Keyboard.LEFT:
-            left_speed = -MAX_WHEEL_SPEED
-            right_speed = MAX_WHEEL_SPEED
+            angular = ANGULAR_INPUT
         elif key == Keyboard.RIGHT:
-            left_speed = MAX_WHEEL_SPEED
-            right_speed = -MAX_WHEEL_SPEED
+            angular = -ANGULAR_INPUT
         elif key == ord(" "):
+            linear = 0.0
+            angular = 0.0
+
+        command = MotionCommand(linear=linear, angular=angular)
+        validation = validate_command(command)
+
+        if validation.valid:
+            left_linear = command.linear - (command.angular * WHEEL_TRACK / 2.0)
+            right_linear = command.linear + (command.angular * WHEEL_TRACK / 2.0)
+            left_speed = left_linear / WHEEL_RADIUS
+            right_speed = right_linear / WHEEL_RADIUS
+        else:
             left_speed = 0.0
             right_speed = 0.0
+            print(f"Rejected motion request: {validation.message}")
 
         left_motor.setVelocity(left_speed)
         right_motor.setVelocity(right_speed)
