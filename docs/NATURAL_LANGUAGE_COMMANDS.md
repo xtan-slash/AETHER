@@ -21,6 +21,14 @@ Supported actions are forward, backward, rotate/turn left, rotate/turn right,
 and stop. Optional speed words are slow/carefully (0.08), normal (0.15), and
 fast (0.25). Rotational speed is twice the selected speed value.
 
+## Command-line usage
+
+```bash
+aether interpret --instruction "move forward slowly"
+```
+
+The command prints a JSON proposal. It does not execute motion.
+
 ## Safety boundary
 
 - This parser is deterministic and local. It does not call an LLM.
