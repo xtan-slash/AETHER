@@ -1,4 +1,4 @@
-"""Keyboard controller with validated commands and a front obstacle guard."""
+"""Keyboard controller with reactive front obstacle avoidance."""
 
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
 from aether.models import MotionCommand
-from aether.safety import apply_obstacle_guard
+from aether.safety import choose_avoidance_command
 from aether.validation import validate_command
 
 WHEEL_RADIUS = 0.055  # metres
@@ -48,7 +48,7 @@ def main() -> None:
 
     print("AETHER differential-drive controller ready.")
     print("Arrow keys: drive | Space: stop")
-    print("Front distance sensors active; forward motion stops within 0.25 m.")
+    print("Autonomous reactive avoidance is active while driving forward.")
     active_key = -1
 
     while robot.step(time_step) != -1:
@@ -56,43 +56,39 @@ def main() -> None:
         if key != -1:
             active_key = -1 if key == ord(" ") else key
 
-        linear = 0.0
-        angular = 0.0
-
+        requested = MotionCommand()
         if active_key == Keyboard.UP:
-            linear = LINEAR_INPUT
+            requested = MotionCommand(linear=LINEAR_INPUT)
         elif active_key == Keyboard.DOWN:
-            linear = -LINEAR_INPUT
+            requested = MotionCommand(linear=-LINEAR_INPUT)
         elif active_key == Keyboard.LEFT:
-            angular = ANGULAR_INPUT
+            requested = MotionCommand(angular=ANGULAR_INPUT)
         elif active_key == Keyboard.RIGHT:
-            angular = -ANGULAR_INPUT
+            requested = MotionCommand(angular=-ANGULAR_INPUT)
 
-        requested = MotionCommand(linear=linear, angular=angular)
         validation = validate_command(requested)
-
-        if validation.valid:
-            left_distance = sensor_value_to_distance(left_sensor.getValue())
-            right_distance = sensor_value_to_distance(right_sensor.getValue())
-            command, blocked, message = apply_obstacle_guard(
-                requested,
-                left_distance,
-                right_distance,
-                stop_distance_m=OBSTACLE_STOP_DISTANCE,
-            )
-            if blocked:
-                print(message)
-        else:
+        if not validation.valid:
             command = MotionCommand()
             print(f"Rejected motion request: {validation.message}")
+        elif requested.linear > 0:
+            left_distance = sensor_value_to_distance(left_sensor.getValue())
+            right_distance = sensor_value_to_distance(right_sensor.getValue())
+            command, status = choose_avoidance_command(
+                left_distance,
+                right_distance,
+                forward_speed_mps=LINEAR_INPUT,
+                turn_speed_radps=ANGULAR_INPUT,
+                stop_distance_m=OBSTACLE_STOP_DISTANCE,
+            )
+            if command.angular != 0.0 or command.linear == 0.0:
+                print(status)
+        else:
+            command = requested
 
         left_linear = command.linear - (command.angular * WHEEL_TRACK / 2.0)
         right_linear = command.linear + (command.angular * WHEEL_TRACK / 2.0)
-        left_speed = left_linear / WHEEL_RADIUS
-        right_speed = right_linear / WHEEL_RADIUS
-
-        left_motor.setVelocity(left_speed)
-        right_motor.setVelocity(right_speed)
+        left_motor.setVelocity(left_linear / WHEEL_RADIUS)
+        right_motor.setVelocity(right_linear / WHEEL_RADIUS)
 
 
 if __name__ == "__main__":
