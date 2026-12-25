@@ -181,6 +181,53 @@ Robot {
         mass 0.03
       }
     }
+
+    # Front-left distance sensor. DistanceSensor rays point along local +X;
+    # this rotation points the ray toward the robot's front (-Z).
+    DistanceSensor {
+      translation 0.075 0.075 -0.12
+      rotation 0 1 0 1.5708
+      name "front_left_sensor"
+      lookupTable [
+        0 1000 0
+        0.5 0 0
+      ]
+      type "generic"
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.1 0.65 0.95
+            roughness 0.5
+          }
+          geometry Box {
+            size 0.012 0.012 0.012
+          }
+        }
+      ]
+    }
+
+    # Front-right distance sensor.
+    DistanceSensor {
+      translation -0.075 0.075 -0.12
+      rotation 0 1 0 1.5708
+      name "front_right_sensor"
+      lookupTable [
+        0 1000 0
+        0.5 0 0
+      ]
+      type "generic"
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.1 0.65 0.95
+            roughness 0.5
+          }
+          geometry Box {
+            size 0.012 0.012 0.012
+          }
+        }
+      ]
+    }
   ]
   boundingObject Transform {
     translation 0 0.075 0
