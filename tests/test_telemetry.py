@@ -100,7 +100,7 @@ def test_rejects_non_boolean_emergency_stop(tmp_path):
 def test_summarizes_recording_metrics(tmp_path):
     path = tmp_path / "summary.jsonl"
     path.write_text(
-        "\\n".join(
+        "\n".join(
             [
                 '{"timestamp":"2026-12-25T10:00:00+00:00","event":{"type":"experiment_started"}}',
                 '{"timestamp":"2026-12-25T10:00:01+00:00","event":{"type":"motion_command","command":{"linear_mps":0.2,"angular_radps":0}}}',
@@ -108,7 +108,7 @@ def test_summarizes_recording_metrics(tmp_path):
                 '{"timestamp":"2026-12-25T10:00:04+00:00","event":{"type":"motion_command","command":{"linear_mps":0,"angular_radps":0}}}',
                 '{"timestamp":"2026-12-25T10:00:06+00:00","event":{"type":"experiment_ended"}}',
             ]
-        ) + "\\n",
+        ) + "\n",
         encoding="utf-8",
     )
 
