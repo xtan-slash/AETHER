@@ -70,3 +70,28 @@ def test_ignores_non_command_events_during_command_replay(tmp_path):
     recorder = TelemetryRecorder(path)
     recorder.record({"type": "navigation_decision", "state": "forward"})
     assert list(iter_recorded_commands(path)) == []
+
+
+def test_rejects_non_finite_recorded_command(tmp_path):
+    path = tmp_path / "invalid_command.jsonl"
+    path.write_text(
+        '{"timestamp":"2026-12-25T00:00:00+00:00",'
+        '"event":{"type":"motion_command",'
+        '"command":{"linear_mps":NaN,"angular_radps":0}}}\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="non-finite"):
+        list(iter_recorded_commands(path))
+
+
+def test_rejects_non_boolean_emergency_stop(tmp_path):
+    path = tmp_path / "invalid_stop.jsonl"
+    path.write_text(
+        '{"timestamp":"2026-12-25T00:00:00+00:00",'
+        '"event":{"type":"motion_command",'
+        '"command":{"linear_mps":0,"angular_radps":0,'
+        '"emergency_stop":"false"}}}\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="boolean"):
+        list(iter_recorded_commands(path))
