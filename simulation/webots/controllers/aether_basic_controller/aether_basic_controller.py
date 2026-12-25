@@ -41,7 +41,7 @@ def main() -> None:
         elif key == Keyboard.RIGHT:
             left_speed = MAX_WHEEL_SPEED
             right_speed = -MAX_WHEEL_SPEED
-        elif key == Keyboard.SPACE:
+        elif key == ord(" "):
             left_speed = 0.0
             right_speed = 0.0
 
