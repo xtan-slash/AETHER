@@ -26,7 +26,7 @@ The robot controller is named `aether_basic_controller`. Webots resolves it from
 | Right arrow | Turn right in place |
 | Space | Stop |
 
-The controller uses a simple differential-drive mapping. The initial wheel speed is deliberately conservative for simulation.
+The controller converts keyboard input into AETHER `MotionCommand` objects, validates them with the shared Python core, and then converts accepted chassis velocities into left/right wheel speeds. The input speeds are deliberately conservative for simulation.
 
 ## Robot dimensions
 
@@ -37,7 +37,6 @@ The first model is a compact educational platform with a rectangular chassis and
 - No obstacle sensors or autonomous navigation yet.
 - No ROS 2 connection yet.
 - No physical hardware interface yet.
-- The keyboard controller is a standalone Webots demonstration. It is not yet connected to AETHER's Python command-validation package.
 - The software stop command is not a physical emergency stop.
 
 If Webots reports a world-file or controller error, capture the exact message and share it before changing the model. This initial world has been authored but has not yet been executed in Webots.
