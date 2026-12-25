@@ -2,20 +2,29 @@
 
 An open-source AI-powered robotics development and digital-twin platform.
 
-AETHER aims to connect robot control, simulation, computer vision, AI-assisted workflows, telemetry, and physical hardware through a modular Python-first architecture.
+AETHER connects robot control, simulation, computer vision, AI-assisted workflows, telemetry, and physical hardware through a modular Python-first architecture.
 
 ## Project status
 
-Early development. The first milestone is a differential-drive mobile robot in Webots, followed by a reusable robot command model and telemetry tools.
+Early development. The repository now contains a Python command core, validation, obstacle-response logic, a timed reactive navigation state machine, telemetry recording, and a first differential-drive Webots world/controller.
+
+Python tests and linting are checked by GitHub Actions. The Webots world/controller still need a live simulation test.
+
+## Current capabilities
+
+- **Core:** simulator-independent motion commands and validation.
+- **Safety:** front-sensor obstacle guard and fail-safe handling of invalid readings.
+- **Navigation:** timed reactive turning with a path re-check before forward motion resumes.
+- **Simulation:** initial Webots differential-drive world and keyboard controller.
+- **Telemetry:** timestamped JSON Lines event recording.
 
 ## Planned modules
 
-- **Core:** simulator-independent robot commands and state models.
-- **Simulation:** Webots integration first, with other simulators considered later.
-- **AI:** natural-language assistance that proposes and explains robot actions.
+- **AI:** local-first natural-language assistance that proposes and explains robot actions.
 - **Vision:** object detection and tracking.
-- **Telemetry:** experiment recording, inspection, and replay.
-- **Hardware:** future Arduino and ESP32 integrations.
+- **Telemetry tools:** experiment inspection, metrics, and replay.
+- **Hardware:** carefully bounded Arduino and ESP32 integrations.
+- **Additional simulators:** explore ROS 2 and Gazebo after the first simulator workflow is verified.
 
 ## Development principles
 
@@ -28,9 +37,9 @@ Early development. The first milestone is a differential-drive mobile robot in W
 ## Roadmap
 
 1. Establish the Python package and command-validation foundation.
-2. Build a differential-drive robot in Webots.
-3. Connect AETHER's command model to the simulation.
-4. Add telemetry recording and replay.
+2. Build and verify the differential-drive robot in Webots.
+3. Connect the simulator to reusable command, safety, and navigation modules.
+4. Add telemetry inspection and replay.
 5. Explore vision and AI-assisted control.
 6. Add carefully bounded hardware integrations.
 
@@ -40,8 +49,8 @@ AETHER is a development and research project. Software-level stop requests are n
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) once added.
+MIT License. See [LICENSE](LICENSE).
 
 ## Contributing
 
-Contributions, issues, and constructive feedback are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) once added.
+Contributions, issues, and constructive feedback are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
