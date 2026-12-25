@@ -75,3 +75,83 @@ def iter_recorded_commands(
             emergency_stop=emergency_stop,
         )
         yield datetime.fromisoformat(entry["timestamp"]), command
+
+
+def summarize_recording(
+    path: str | Path,
+    obstacle_distance_m: float = 0.25,
+) -> dict[str, Any]:
+    """Calculate descriptive metrics from a recording; never actuates hardware."""
+    if not math.isfinite(obstacle_distance_m) or obstacle_distance_m < 0:
+        raise ValueError("obstacle_distance_m must be finite and non-negative")
+
+    events = list(iter_events(path))
+    if not events:
+        return {
+            "duration_s": 0.0,
+            "motion_command_count": 0,
+            "navigation_decision_count": 0,
+            "obstacle_encounters": 0,
+            "estimated_distance_m": 0.0,
+            "navigation_states": {},
+        }
+
+    parsed = [
+        (datetime.fromisoformat(entry["timestamp"]), entry["event"])
+        for entry in events
+    ]
+    duration_s = max(0.0, (parsed[-1][0] - parsed[0][0]).total_seconds())
+    command_count = 0
+    decision_count = 0
+    obstacle_encounters = 0
+    navigation_states: dict[str, int] = {}
+    estimated_distance_m = 0.0
+    previous_command: tuple[datetime, float] | None = None
+
+    for timestamp, event in parsed:
+        event_type = event.get("type")
+        if event_type == "navigation_decision":
+            decision_count += 1
+            state = event.get("state")
+            if isinstance(state, str):
+                navigation_states[state] = navigation_states.get(state, 0) + 1
+            sensors = event.get("sensors")
+            if isinstance(sensors, dict):
+                readings = (sensors.get("left_m"), sensors.get("right_m"))
+                if any(
+                    isinstance(value, (int, float))
+                    and math.isfinite(value)
+                    and 0 <= value <= obstacle_distance_m
+                    for value in readings
+                ):
+                    obstacle_encounters += 1
+        elif event_type == "motion_command":
+            command_count += 1
+            command_data = event.get("command")
+            if not isinstance(command_data, dict):
+                raise ValueError("motion_command event is missing its command object")
+            try:
+                linear = float(command_data["linear_mps"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError("Invalid recorded motion command") from exc
+            if not math.isfinite(linear):
+                raise ValueError("Recorded motion command contains a non-finite value")
+            if previous_command is not None:
+                previous_time, previous_linear = previous_command
+                elapsed = max(0.0, (timestamp - previous_time).total_seconds())
+                estimated_distance_m += abs(previous_linear) * elapsed
+            previous_command = (timestamp, linear)
+
+    if previous_command is not None:
+        previous_time, previous_linear = previous_command
+        elapsed = max(0.0, (parsed[-1][0] - previous_time).total_seconds())
+        estimated_distance_m += abs(previous_linear) * elapsed
+
+    return {
+        "duration_s": round(duration_s, 3),
+        "motion_command_count": command_count,
+        "navigation_decision_count": decision_count,
+        "obstacle_encounters": obstacle_encounters,
+        "estimated_distance_m": round(estimated_distance_m, 3),
+        "navigation_states": navigation_states,
+    }
