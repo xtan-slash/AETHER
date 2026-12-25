@@ -1,6 +1,13 @@
 import json
 
-from aether.telemetry import TelemetryRecorder
+import pytest
+
+from aether.models import MotionCommand
+from aether.telemetry import (
+    TelemetryRecorder,
+    iter_events,
+    iter_recorded_commands,
+)
 
 
 def test_records_timestamped_json_line(tmp_path):
@@ -13,3 +20,53 @@ def test_records_timestamped_json_line(tmp_path):
     entry = json.loads(lines[0])
     assert "timestamp" in entry
     assert entry["event"] == {"type": "test", "value": 42}
+
+
+def test_appends_multiple_events(tmp_path):
+    path = tmp_path / "events.jsonl"
+    recorder = TelemetryRecorder(path)
+    recorder.record({"type": "start"})
+    recorder.record({"type": "stop"})
+    assert [entry["event"]["type"] for entry in iter_events(path)] == [
+        "start",
+        "stop",
+    ]
+
+
+def test_rejects_non_finite_json_values(tmp_path):
+    recorder = TelemetryRecorder(tmp_path / "events.jsonl")
+    with pytest.raises(ValueError):
+        recorder.record({"value": float("nan")})
+
+
+def test_reader_reports_malformed_line_number(tmp_path):
+    path = tmp_path / "broken.jsonl"
+    path.write_text('{"timestamp":"bad"}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        list(iter_events(path))
+
+
+def test_replays_recorded_commands_as_data_only(tmp_path):
+    path = tmp_path / "commands.jsonl"
+    recorder = TelemetryRecorder(path)
+    recorder.record(
+        {
+            "type": "motion_command",
+            "command": {
+                "linear_mps": 0.15,
+                "angular_radps": -0.7,
+                "emergency_stop": False,
+            },
+        }
+    )
+
+    recorded = list(iter_recorded_commands(path))
+    assert len(recorded) == 1
+    assert recorded[0][1] == MotionCommand(linear=0.15, angular=-0.7)
+
+
+def test_ignores_non_command_events_during_command_replay(tmp_path):
+    path = tmp_path / "mixed.jsonl"
+    recorder = TelemetryRecorder(path)
+    recorder.record({"type": "navigation_decision", "state": "forward"})
+    assert list(iter_recorded_commands(path)) == []
