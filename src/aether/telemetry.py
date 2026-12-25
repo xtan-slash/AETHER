@@ -1,9 +1,11 @@
-"""Simple JSON Lines telemetry recorder."""
+"""JSON Lines telemetry recording and offline command replay helpers."""
 
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
+
+from aether.models import MotionCommand
 
 
 class TelemetryRecorder:
@@ -20,4 +22,47 @@ class TelemetryRecorder:
             "event": event,
         }
         with self.path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            file.write(json.dumps(entry, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def iter_events(path: str | Path) -> Iterator[dict[str, Any]]:
+    """Yield validated timestamped events from a JSONL recording."""
+    recording = Path(path)
+    with recording.open(encoding="utf-8") as file:
+        for line_number, line in enumerate(file, start=1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+                timestamp = entry["timestamp"]
+                event = entry["event"]
+                datetime.fromisoformat(timestamp)
+                if not isinstance(event, dict):
+                    raise ValueError("event must be a JSON object")
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"Invalid telemetry entry at line {line_number}: {exc}"
+                ) from exc
+            yield entry
+
+
+def iter_recorded_commands(
+    path: str | Path,
+) -> Iterator[tuple[datetime, MotionCommand]]:
+    """Yield timestamped motion commands without executing them."""
+    for entry in iter_events(path):
+        event = entry["event"]
+        if event.get("type") != "motion_command":
+            continue
+        command_data = event.get("command")
+        if not isinstance(command_data, dict):
+            raise ValueError("motion_command event is missing its command object")
+        try:
+            command = MotionCommand(
+                linear=float(command_data["linear_mps"]),
+                angular=float(command_data["angular_radps"]),
+                emergency_stop=bool(command_data.get("emergency_stop", False)),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Invalid recorded motion command") from exc
+        yield datetime.fromisoformat(entry["timestamp"]), command
