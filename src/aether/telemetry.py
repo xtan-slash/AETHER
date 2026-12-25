@@ -68,7 +68,7 @@ def iter_recorded_commands(
         if not math.isfinite(linear) or not math.isfinite(angular):
             raise ValueError("Recorded motion command contains a non-finite value")
         if not isinstance(emergency_stop, bool):
-            raise ValueError("Recorded emergency_stop value must be a boolean")
+            raise TypeError("Recorded emergency_stop value must be a boolean")
         command = MotionCommand(
             linear=linear,
             angular=angular,
