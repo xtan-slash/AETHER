@@ -21,8 +21,9 @@ Python tests and linting are checked by GitHub Actions. The Webots world/control
 ## Experiment telemetry\n\nWebots runs are recorded as timestamped JSONL files outside the repository. A Python reader can inspect events and extract recorded motion commands for offline analysis. Command extraction does not actuate a robot. See [docs/TELEMETRY.md](docs/TELEMETRY.md).\n\n## Natural-language command proposals
 
 A deterministic local parser converts a small set of plain-language movement
-requests into validated command proposals. Unsupported or ambiguous instructions
-are rejected, and parsing never executes robot motion. See
+requests into validated command proposals. Try
+`aether interpret --instruction "move forward slowly"`. Unsupported or ambiguous
+instructions are rejected, and parsing never executes robot motion. See
 [docs/NATURAL_LANGUAGE_COMMANDS.md](docs/NATURAL_LANGUAGE_COMMANDS.md).
 
 ## Planned modules
