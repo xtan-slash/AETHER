@@ -9,8 +9,8 @@ from controller import Keyboard, Robot
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPOSITORY_ROOT / "src"))
 
-from aether.models import MotionCommand
-from aether.validation import validate_command
+from aether.models import MotionCommand  # noqa: E402
+from aether.validation import validate_command  # noqa: E402
 
 WHEEL_RADIUS = 0.055  # metres
 WHEEL_TRACK = 0.30  # distance between wheel centres, metres
