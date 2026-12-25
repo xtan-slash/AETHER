@@ -93,5 +93,48 @@ def test_rejects_non_boolean_emergency_stop(tmp_path):
         '"emergency_stop":"false"}}}\n',
         encoding="utf-8",
     )
-    with pytest.raises(ValueError, match="boolean"):
+    with pytest.raises(TypeError, match="boolean"):
         list(iter_recorded_commands(path))
+
+
+def test_summarizes_recording_metrics(tmp_path):
+    path = tmp_path / "summary.jsonl"
+    path.write_text(
+        "\\n".join(
+            [
+                '{"timestamp":"2026-12-25T10:00:00+00:00","event":{"type":"experiment_started"}}',
+                '{"timestamp":"2026-12-25T10:00:01+00:00","event":{"type":"motion_command","command":{"linear_mps":0.2,"angular_radps":0}}}',
+                '{"timestamp":"2026-12-25T10:00:03+00:00","event":{"type":"navigation_decision","state":"BLOCKED","sensors":{"left_m":0.1,"right_m":0.4}}}',
+                '{"timestamp":"2026-12-25T10:00:04+00:00","event":{"type":"motion_command","command":{"linear_mps":0,"angular_radps":0}}}',
+                '{"timestamp":"2026-12-25T10:00:06+00:00","event":{"type":"experiment_ended"}}',
+            ]
+        ) + "\\n",
+        encoding="utf-8",
+    )
+
+    from aether.telemetry import summarize_recording
+
+    summary = summarize_recording(path)
+    assert summary["duration_s"] == 6.0
+    assert summary["motion_command_count"] == 2
+    assert summary["navigation_decision_count"] == 1
+    assert summary["obstacle_encounters"] == 1
+    assert summary["estimated_distance_m"] == 0.6
+    assert summary["navigation_states"] == {"BLOCKED": 1}
+
+
+def test_empty_recording_summary(tmp_path):
+    from aether.telemetry import summarize_recording
+
+    path = tmp_path / "empty.jsonl"
+    path.write_text("", encoding="utf-8")
+    assert summarize_recording(path)["duration_s"] == 0.0
+
+
+def test_summary_rejects_invalid_obstacle_threshold(tmp_path):
+    from aether.telemetry import summarize_recording
+
+    path = tmp_path / "empty.jsonl"
+    path.write_text("", encoding="utf-8")
+    with pytest.raises(ValueError):
+        summarize_recording(path, obstacle_distance_m=-1)
