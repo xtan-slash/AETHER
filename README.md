@@ -16,7 +16,7 @@ Python tests and linting are checked by GitHub Actions. The Webots world/control
 - **Safety:** front-sensor obstacle guard and fail-safe handling of invalid readings.
 - **Navigation:** timed reactive turning with a path re-check before forward motion resumes.
 - **Simulation:** initial Webots differential-drive world and keyboard controller.
-- **Telemetry:** timestamped JSON Lines event recording.
+- **Telemetry:** timestamped JSON Lines recording, offline command extraction, and experiment summaries.
 
 ## Experiment telemetry\n\nWebots runs are recorded as timestamped JSONL files outside the repository. A Python reader can inspect events and extract recorded motion commands for offline analysis. Command extraction does not actuate a robot. See [docs/TELEMETRY.md](docs/TELEMETRY.md).\n\n## Planned modules
 
