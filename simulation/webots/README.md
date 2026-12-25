@@ -28,7 +28,7 @@ The robot controller is named `aether_basic_controller`. Webots resolves it from
 
 Forward movement is blocked when either front sensor reports an obstacle at or closer than 0.25 m. Missing or invalid sensor readings also block forward movement. The guard currently applies only to forward motion; it does not provide full collision avoidance or a physical emergency stop.
 
-The controller converts keyboard input into AETHER `MotionCommand` objects, validates them with the shared Python core, and then converts accepted chassis velocities into left/right wheel speeds. The input speeds are deliberately conservative for simulation.
+The controller converts keyboard input into AETHER `MotionCommand` objects and validates them with the shared Python core. While moving forward, the two front sensors drive a simple reactive policy: turn away from a one-sided obstacle, move forward when both sides are clear, and stop when both sides are blocked or sensor data is invalid. Accepted chassis velocities are converted into left/right wheel speeds.
 
 ## Robot dimensions
 
@@ -36,7 +36,7 @@ The first model is a compact educational platform with a rectangular chassis and
 
 ## Current limitations
 
-- Front obstacle sensing and a conservative forward-motion stop guard are implemented; autonomous navigation is not.
+- Front obstacle sensing and a simple reactive left/right avoidance policy are implemented. This is not global path planning or a guarantee of collision-free navigation.
 - No ROS 2 connection yet.
 - No physical hardware interface yet.
 - The software stop command is not a physical emergency stop.
