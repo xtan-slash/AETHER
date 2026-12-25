@@ -159,8 +159,8 @@ Robot {
       }
     }
 
-    # Passive rear support caster
-    Transform {
+    # Passive rear support caster with collision geometry
+    Solid {
       translation 0 -0.03 -0.075
       children [
         Shape {
@@ -173,6 +173,13 @@ Robot {
           }
         }
       ]
+      boundingObject Sphere {
+        radius 0.025
+      }
+      physics Physics {
+        density -1
+        mass 0.03
+      }
     }
   ]
   boundingObject Transform {
