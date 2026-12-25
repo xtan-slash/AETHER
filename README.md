@@ -18,7 +18,14 @@ Python tests and linting are checked by GitHub Actions. The Webots world/control
 - **Simulation:** initial Webots differential-drive world and keyboard controller.
 - **Telemetry:** timestamped JSON Lines recording, offline command extraction, and experiment summaries.
 
-## Experiment telemetry\n\nWebots runs are recorded as timestamped JSONL files outside the repository. A Python reader can inspect events and extract recorded motion commands for offline analysis. Command extraction does not actuate a robot. See [docs/TELEMETRY.md](docs/TELEMETRY.md).\n\n## Planned modules
+## Experiment telemetry\n\nWebots runs are recorded as timestamped JSONL files outside the repository. A Python reader can inspect events and extract recorded motion commands for offline analysis. Command extraction does not actuate a robot. See [docs/TELEMETRY.md](docs/TELEMETRY.md).\n\n## Natural-language command proposals
+
+A deterministic local parser converts a small set of plain-language movement
+requests into validated command proposals. Unsupported or ambiguous instructions
+are rejected, and parsing never executes robot motion. See
+[docs/NATURAL_LANGUAGE_COMMANDS.md](docs/NATURAL_LANGUAGE_COMMANDS.md).
+
+## Planned modules
 
 - **AI:** local-first natural-language assistance that proposes and explains robot actions.
 - **Vision:** object detection and tracking.
