@@ -22,3 +22,30 @@ def test_summary_cli_prints_metrics(tmp_path, monkeypatch, capsys):
     output = json.loads(capsys.readouterr().out)
     assert output["duration_s"] == 2.0
     assert output["motion_command_count"] == 0
+
+
+def test_interpret_cli_prints_validated_proposal(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["aether", "interpret", "--instruction", "move forward slowly"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert output["accepted"] is True
+    assert output["intent"]["action"] == "forward"
+    assert output["intent"]["command"]["linear"] == 0.08
+
+
+def test_interpret_cli_reports_unsupported_instruction(monkeypatch, capsys):
+    monkeypatch.setattr(
+        "sys.argv",
+        ["aether", "interpret", "--instruction", "move forward when obstacle appears"],
+    )
+
+    main()
+
+    output = json.loads(capsys.readouterr().out)
+    assert output["accepted"] is False
+    assert output["intent"] is None
