@@ -1,6 +1,7 @@
 """JSON Lines telemetry recording and offline command replay helpers."""
 
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
@@ -49,7 +50,7 @@ def iter_events(path: str | Path) -> Iterator[dict[str, Any]]:
 def iter_recorded_commands(
     path: str | Path,
 ) -> Iterator[tuple[datetime, MotionCommand]]:
-    """Yield timestamped motion commands without executing them."""
+    """Yield validated timestamped motion commands without executing them."""
     for entry in iter_events(path):
         event = entry["event"]
         if event.get("type") != "motion_command":
@@ -58,11 +59,18 @@ def iter_recorded_commands(
         if not isinstance(command_data, dict):
             raise ValueError("motion_command event is missing its command object")
         try:
-            command = MotionCommand(
-                linear=float(command_data["linear_mps"]),
-                angular=float(command_data["angular_radps"]),
-                emergency_stop=bool(command_data.get("emergency_stop", False)),
-            )
+            linear = float(command_data["linear_mps"])
+            angular = float(command_data["angular_radps"])
+            emergency_stop = command_data.get("emergency_stop", False)
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError("Invalid recorded motion command") from exc
+        if not math.isfinite(linear) or not math.isfinite(angular):
+            raise ValueError("Recorded motion command contains a non-finite value")
+        if not isinstance(emergency_stop, bool):
+            raise ValueError("Recorded emergency_stop value must be a boolean")
+        command = MotionCommand(
+            linear=linear,
+            angular=angular,
+            emergency_stop=emergency_stop,
+        )
         yield datetime.fromisoformat(entry["timestamp"]), command
